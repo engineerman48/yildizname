@@ -4,11 +4,9 @@ import math
 import ephem
 import pandas as pd
 from google import genai
-from google.genai import types
 
 st.set_page_config(page_title="İlm-i Nücûm & Yıldızname Risalesi", page_icon="🌙", layout="wide")
 
-# --- TÜRKİYE ŞEHİRLERİ KOORDİNATLARI ---
 SEHIRLER = {
     "İstanbul": ("41.0082", "28.9784"), "Ankara": ("39.9334", "32.8597"), "İzmir": ("38.4237", "27.1428"),
     "Muğla": ("37.2153", "28.3636"), "Antalya": ("36.8969", "30.7133"), "Bursa": ("40.1885", "29.0610"),
@@ -19,7 +17,6 @@ SEHIRLER = {
     "Balıkesir": ("39.6484", "27.8826"), "Manisa": ("38.6191", "27.4289"), "Diğer (Türkiye Merkez)": ("39.0000", "35.0000")
 }
 
-# --- RUMI TAKVİM HESAPLAYICI ---
 RUMI_AYLAR = {
     1: "Kânûn-ı Sânî (Ocak)", 2: "Şubat", 3: "Mart", 4: "Nisan",
     5: "Mayıs", 6: "Haziran", 7: "Temmuz", 8: "Ağustos",
@@ -35,7 +32,6 @@ def rumi_tarih_hesapla(tarih):
     ay_adi = RUMI_AYLAR[rumi_dt.month]
     return f"{rumi_dt.day} {ay_adi} {rumi_yil}", ay_adi
 
-# --- EBCED-İ KEBİR HESAPLAYICI (OSMANLICA İMLA KURALLARIYLA) ---
 EBCED_HARFLER = {
     'a': 1, 'e': 1, 'ı': 1, 'i': 1, 'u': 1, 'ü': 1, 'o': 1, 'ö': 1,
     'b': 2, 'p': 2, 'c': 3, 'ç': 3, 'd': 4, 'h': 5, 'v': 6, 'w': 6,
@@ -54,7 +50,6 @@ def ebced_hesapla(isim):
     for kelime in kelimeler:
         if not kelime:
             continue
-        # Arapça kökenli -a/-e ile biten kadın isimlerinde Te Merbuta (400) kuralı
         sonu_te_merbuta = False
         if len(kelime) >= 4 and kelime[-1] in ('a', 'e') and kelime not in ("mustafa", "musa", "isa", "yahya", "murtaza", "rıza", "ali", "veli"):
             sonu_te_merbuta = True
@@ -62,20 +57,19 @@ def ebced_hesapla(isim):
         for idx, harf in enumerate(kelime):
             if harf in ('a', 'e', 'ı', 'i', 'o', 'ö', 'u', 'ü'):
                 if idx == 0:
-                    toplam += 1  # Başta Elif
+                    toplam += 1
                 elif idx == len(kelime) - 1 and sonu_te_merbuta:
-                    toplam += 400  # Te Merbuta
+                    toplam += 400
                 elif harf in ('i', 'ı') and idx == len(kelime) - 1:
-                    toplam += 10  # Sonda Ye
+                    toplam += 10
                 elif harf in ('u', 'ü', 'o', 'ö'):
-                    toplam += 6  # Vav
+                    toplam += 6
                 elif harf == 'a' and idx > 1:
-                    toplam += 1  # Uzatma Elifi
+                    toplam += 1
             else:
                 toplam += EBCED_HARFLER.get(harf, 0)
     return toplam
 
-# --- KLASİK YILDIZNAME BURÇ VE GEZEGEN TABLOSU (MOD 12) ---
 YILDIZNAME_BURCLARI = {
     1: {"ad": "Hamel (Koç)", "unsur": "Ateş", "mizac": "Safravî (Sıcak ve Kuru)", "gezegen": "Merih (Mars)", "maden": "Demir", "tas": "Yakut & Akik", "gun": "Salı", "sayi": 9},
     2: {"ad": "Sevr (Boğa)", "unsur": "Toprak", "mizac": "Sevdavî (Soğuk ve Kuru)", "gezegen": "Zühre (Venüs)", "maden": "Bakır", "tas": "Zümrüt & Turkuaz", "gun": "Cuma", "sayi": 6},
@@ -105,7 +99,6 @@ def ekliptik_burc_bul(gezegen_obj):
 
 def gokyuzu_hesapla(tarih, saat, sehir_adi):
     enlem, boylam = SEHIRLER.get(sehir_adi, ("39.0000", "35.0000"))
-    # Türkiye yerel saatini UTC'ye çevir (-3 saat)
     yerel_dt = datetime.datetime.combine(tarih, saat)
     utc_dt = yerel_dt - datetime.timedelta(hours=3)
 
@@ -122,7 +115,6 @@ def gokyuzu_hesapla(tarih, saat, sehir_adi):
     jupiter = ephem.Jupiter(gozlemci)
     saturn = ephem.Saturn(gozlemci)
 
-    # Ay Fazı Hesaplama
     ay_aydinlanma = round(ay.phase, 1)
     sun_lon = math.degrees(ephem.Ecliptic(gunes).lon) % 360
     moon_lon = math.degrees(ephem.Ecliptic(ay).lon) % 360
@@ -146,8 +138,8 @@ def gokyuzu_hesapla(tarih, saat, sehir_adi):
         ay_fazi_adi = "🌘 Balzamik / Küçülen Hilal (Sezgi ve Teslimiyet Fazı)"
 
     gezegen_konumlari = {
-        "Şems (Güneş Burcu)": ekliptik_burc_bul(gunes),
-        "Kamer (Ay Burcu)": ekliptik_burc_bul(ay),
+        "Şems (Güneş)": ekliptik_burc_bul(gunes),
+        "Kamer (Ay)": ekliptik_burc_bul(ay),
         "Utârid (Merkür)": ekliptik_burc_bul(merkur),
         "Zühre (Venüs)": ekliptik_burc_bul(venus),
         "Merih (Mars)": ekliptik_burc_bul(mars),
@@ -163,7 +155,7 @@ def gokyuzu_hesapla(tarih, saat, sehir_adi):
         "gezegenler": gezegen_konumlari
     }
 st.title("🌙 İlm-i Nücûm & Kadim Yıldızname Risalesi")
-st.markdown("Geleneksel **Ebced-i Kebîr**, **Rumi Takvim** ve doğum anınızdaki **gerçek astronomik gökyüzü konumları** birleştirilerek size özel yıldızname haritanız çıkarılır.")
+st.markdown("Geleneksel **Ebced-i Kebîr**, **Rumi Takvim**, doğum anınızdaki gökyüzü haritası ve **bugünün anlık gezegen/Ay geçişleri (transitler)** birleştirilerek size özel yıldızname ve günlük öngörü çıkarılır.")
 
 with st.sidebar:
     st.header("📜 Doğum ve İsim Bilgileri")
@@ -183,12 +175,17 @@ with st.sidebar:
     dogum_saati = st.time_input("Doğum Saatiniz", value=datetime.time(12, 0))
     dogum_sehri = st.selectbox("Doğum Yeriniz", list(SEHIRLER.keys()))
 
-    analiz_butonu = st.button("✨ Yıldıznameyi Aç ve Yorumla", type="primary", use_container_width=True)
+    analiz_butonu = st.button("✨ Yıldıznameyi ve Günlük Öngörüyü Aç", type="primary", use_container_width=True)
 
 if analiz_butonu:
     if not kisi_adi.strip() or not anne_adi.strip():
         st.warning("Lütfen hem kendi adınızı hem de anne adınızı eksiksiz girin.")
         st.stop()
+
+    # Türkiye anlık tarih ve saati (UTC+3)
+    su_an_tr = datetime.datetime.utcnow() + datetime.timedelta(hours=3)
+    bugun_tarih = su_an_tr.date()
+    bugun_saat = su_an_tr.time()
 
     kisi_ebced = ebced_hesapla(kisi_adi)
     anne_ebced = ebced_hesapla(anne_adi)
@@ -204,79 +201,89 @@ if analiz_butonu:
         kalan_9 = 9
 
     rumi_tam, rumi_ay = rumi_tarih_hesapla(dogum_tarihi)
-    gokyuzu = gokyuzu_hesapla(dogum_tarihi, dogum_saati, dogum_sehri)
+    dogum_gokyuzu = gokyuzu_hesapla(dogum_tarihi, dogum_saati, dogum_sehri)
+    bugun_gokyuzu = gokyuzu_hesapla(bugun_tarih, bugun_saat, dogum_sehri)
 
-    st.success(f"**{kisi_adi.title()}** (Anne: **{anne_adi.title()}**) için Kadim Yıldızname ve Gökyüzü Haritası Çıkarıldı.")
+    st.success(f"**{kisi_adi.title()}** (Anne: **{anne_adi.title()}**) için Kadim Yıldızname ve **{su_an_tr.strftime('%d.%m.%Y')}** Tarihli Gökyüzü Geçiş Haritası Çıkarıldı.")
 
     # Üst Metrik Kartları
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Toplam Ebced Değeri", f"{toplam_ebced}", f"Kişi: {kisi_ebced} + Anne: {anne_ebced}")
     c2.metric("Yıldızname Burcu (Ebced)", yildizname_veri["ad"], f"Unsur: {yildizname_veri['unsur']}")
-    c3.metric("Gerçek Güneş Burcu", gokyuzu["gercek_gunes_burcu"].split(" (")[0], gokyuzu["gercek_gunes_burcu"].split(" (")[1].replace(")", ""))
-    c4.metric("Rumi Doğum Tarihi", rumi_tam)
+    c3.metric("Gerçek Güneş Burcu", dogum_gokyuzu["gercek_gunes_burcu"].split(" (")[0], dogum_gokyuzu["gercek_gunes_burcu"].split(" (")[1].replace(")", ""))
+    c4.metric("Bugün Ay'ın Burcu", bugun_gokyuzu["ay_burcu"].split(" (")[0], bugun_gokyuzu["ay_fazi"].split(" (")[0])
 
     st.divider()
 
-    sol_kolon, sag_kolon = st.columns([1.2, 1])
+    sol_kolon, sag_kolon = st.columns([1.1, 1.1])
 
     with sol_kolon:
         st.subheader("🧿 Kozmik Kimlik & Tabiat Kartı")
         kimlik_tablosu = pd.DataFrame({
             "Özellik": [
-                "Yönetici Gezegen", "Tabiat & Mizaç", "Uğurlu Maden", "Uğurlu Taş",
-                "Uğurlu Gün & Sayı", "Doğum Anı Ay Burcu", "Doğum Anı Ay Fazı", "Fikir / Akıl Hanesi (Mod 9)"
+                "Rumi Doğum Tarihi", "Yönetici Gezegen", "Tabiat & Mizaç", "Uğurlu Maden", "Uğurlu Taş",
+                "Uğurlu Gün & Sayı", "Doğum Anı Ay Burcu", "Doğum Anı Ay Fazı", "Bugünkü Ay Fazı"
             ],
             "Karşılığı": [
+                rumi_tam,
                 yildizname_veri["gezegen"],
                 yildizname_veri["mizac"],
                 yildizname_veri["maden"],
                 yildizname_veri["tas"],
                 f"{yildizname_veri['gun']} (Sayı: {yildizname_veri['sayi']})",
-                gokyuzu["ay_burcu"],
-                f"{gokyuzu['ay_fazi']} (%{gokyuzu['ay_aydinlanma']})",
-                f"{kalan_9}. Hane"
+                dogum_gokyuzu["ay_burcu"],
+                f"{dogum_gokyuzu['ay_fazi']} (%{dogum_gokyuzu['ay_aydinlanma']})",
+                f"{bugun_gokyuzu['ay_fazi']} (%{bugun_gokyuzu['ay_aydinlanma']})"
             ]
         })
         st.table(kimlik_tablosu)
 
     with sag_kolon:
-        st.subheader("🌌 Doğum Anı Gezegen Konumları")
+        st.subheader("🌌 Doğum Anı ve Bugünkü Gezegen Konumları")
         gezegen_df = pd.DataFrame({
-            "Gök Cismi": list(gokyuzu["gezegenler"].keys()),
-            "Bulunduğu Burç ve Derece": list(gokyuzu["gezegenler"].values())
+            "Gök Cismi": list(dogum_gokyuzu["gezegenler"].keys()),
+            "Doğum Anı Konumu": list(dogum_gokyuzu["gezegenler"].values()),
+            f"Bugün ({su_an_tr.strftime('%d.%m.%Y')})": list(bugun_gokyuzu["gezegenler"].values())
         })
         st.table(gezegen_df)
 
     st.divider()
-    st.subheader("📖 Müneccimbaşı'nın Detaylı Yıldızname Yorumu")
+    st.subheader("📖 Müneccimbaşı'nın Yıldızname ve Günlük Öngörü Risalesi")
 
     if not api_key:
         st.info("Detaylı yapay zeka yorumu için sol menüden veya Secrets bölümünden GEMINI_API_KEY tanımlayın.")
     else:
-        with st.spinner("Kadim nüshalar ve gökyüzü konumları yorumlanıyor..."):
+        with st.spinner("Doğum haritanız ve bugünkü gökyüzü geçişleri karşılaştırılarak yorumlanıyor..."):
             prompt_metni = f"""
 Sen klasik Osmanlı İlm-i Nücûm, Marifetname (Erzurumlu İbrahim Hakkı geleneği) ve kadim yıldızname ilmine hakim bilge bir müneccimbaşısın.
-Aşağıdaki matematiksel ebced, Rumi takvim ve astronomik doğum anı verilerine sahip kişi için son derece akıcı, derinlikli, etkileyici ve anlaşılır bir Yıldızname Risalesi kaleme al:
+Aşağıdaki matematiksel ebced, Rumi takvim, doğum anı haritası ve BUGÜNÜN ({su_an_tr.strftime('%d.%m.%Y %H:%M')}) gerçek gökyüzü konumlarını karşılaştırarak kişi için derinlikli, akıcı ve yol gösterici bir Yıldızname Risalesi kaleme al:
 
-- Kişi Adı: {kisi_adi} ({cinsiyet})
-- Anne Adı: {anne_adi}
+[KİŞİSEL & DOĞUM HARİTASI VERİLERİ]
+- Kişi Adı: {kisi_adi} ({cinsiyet}) | Anne Adı: {anne_adi}
 - Miladi Doğum: {dogum_tarihi.strftime('%d.%m.%Y')} Saat: {dogum_saati.strftime('%H:%M')} ({dogum_sehri})
 - Rumi Doğum Tarihi: {rumi_tam}
 - Ebced-i Kebîr Toplamı: {toplam_ebced} (Kişi: {kisi_ebced}, Anne: {anne_ebced})
 - Yıldızname Burcu (Ebced Mod 12): {yildizname_veri['ad']} | Unsuru: {yildizname_veri['unsur']} | Mizacı: {yildizname_veri['mizac']}
 - Yönetici Gezegeni: {yildizname_veri['gezegen']} | Madeni: {yildizname_veri['maden']} | Taşı: {yildizname_veri['tas']}
-- Doğum Anı Gerçek Güneş Burcu: {gokyuzu['gercek_gunes_burcu']}
-- Doğum Anı Ay Burcu ve Fazı: {gokyuzu['ay_burcu']} - {gokyuzu['ay_fazi']}
-- Doğum Anı Gezegen Konumları: {gokyuzu['gezegenler']}
+- Doğum Anı Gerçek Güneş Burcu: {dogum_gokyuzu['gercek_gunes_burcu']}
+- Doğum Anı Ay Burcu ve Fazı: {dogum_gokyuzu['ay_burcu']} - {dogum_gokyuzu['ay_fazi']}
+- Doğum Anı Gezegen Konumları: {dogum_gokyuzu['gezegenler']}
 
-Lütfen yorumunu şu 7 ana başlık altında düzenli, doyurucu ve kişiye doğrudan hitap eden bir dille yaz:
-1. **Tabiat, Mizaç ve Karakter Analizi** (Hem ebced burcunu hem gerçek Güneş/Ay burcunu birleştirerek)
-2. **Ay Fazlarının Ruh Haline Etkisi** (Doğumundaki ay fazına göre hangi ay fazlarında enerjisinin yükseldiği, hangilerinde içe kapandığı ve nasıl denge kuracağı)
-3. **Geçmişin İzleri ve Hayat Dönüm Noktaları** (Çocukluk ve gençlik yıllarındaki ruhsal sınavlar ve karakterini şekillendiren olaylar)
-4. **Sağlık, Tabiat Dengesi ve Hassas Organlar** (Mizacına ve gezegenine göre vücudunda hassas olan bölgeler, beslenme ve yaşam tarzı önerileri — geleneksel mizaç bilgisi çerçevesinde)
-5. **Aşk, Evlilik Hayatı ve Uyumlu Burçlar** (Evlilikteki tutumu, eş seçiminde dikkat etmesi gerekenler, en uyumlu olduğu ve zorlanacağı burçlar/unsurlar)
-6. **İş Hayatı, Rızık Kapıları ve Kariyer** (Hangi meslek ve ticaret alanlarında bereket bulacağı, ortaklık uyumu ve maddi döngüler)
-7. **Gelecek Dönem Öngörüleri ve Kadim Tavsiyeler** (Önümüzdeki süreçte dikkat etmesi gereken hususlar, yıldızını yükseltecek renkler, taşlar ve manevi öğütler)
+[BUGÜNÜN ({su_an_tr.strftime('%d.%m.%Y')}) ANLIK GÖKYÜZÜ GEÇİŞLERİ (TRANSİTLER)]
+- Bugün Ay'ın Bulunduğu Burç ve Fazı: {bugun_gokyuzu['ay_burcu']} | {bugun_gokyuzu['ay_fazi']}
+- Bugünkü Gezegen Konumları: {bugun_gokyuzu['gezegenler']}
+
+Lütfen yorumunu tam olarak şu 9 ana başlık altında düzenli, doyurucu ve kişiye doğrudan hitap eden bir dille yaz (Özellikle ilk iki başlıkta bugünün gökyüzü konumlarıyla kişinin doğum haritası ve yönetici gezegeni arasındaki etkileşimi net yorumla):
+
+1. **🔮 Bugünün Gökyüzü Öngörüsü: Bugün Neler Yaşanabilir? ({su_an_tr.strftime('%d.%m.%Y')})** (Bugün Ay'ın bulunduğu burcun ve bugünkü gezegen konumlarının, kişinin doğum haritası ve yönetici gezegeniyle oluşturduğu etkiye göre gün içinde karşılaşabileceği olaylar, fırsatlar, iletişim ve ruh hali)
+2. **⚠️ Bugün Dikkat Edilmesi Gereken Konular** (Bugünkü gökyüzü açıları ve Ay fazı nedeniyle gün içinde sakınılması gereken durumlar, sabırsızlık/yanlış anlaşılma riskleri, maddi veya bedensel hassasiyetler ve günün koruyucu tavsiyesi)
+3. **Tabiat, Mizaç ve Karakter Analizi** (Hem ebced burcunu hem gerçek Güneş/Ay burcunu birleştirerek)
+4. **Ay Fazlarının Ruh Haline Etkisi** (Doğumundaki ay fazına göre hangi ay fazlarında enerjisinin yükseldiği, hangilerinde içe kapandığı ve nasıl denge kuracağı)
+5. **Geçmişin İzleri ve Hayat Dönüm Noktaları** (Çocukluk ve gençlik yıllarındaki ruhsal sınavlar ve karakterini şekillendiren olaylar)
+6. **Sağlık, Tabiat Dengesi ve Hassas Organlar** (Mizacına ve gezegenine göre vücudunda hassas olan bölgeler, beslenme ve yaşam tarzı önerileri — geleneksel mizaç bilgisi çerçevesinde)
+7. **Aşk, Evlilik Hayatı ve Uyumlu Burçlar** (Evlilikteki tutumu, eş seçiminde dikkat etmesi gerekenler, en uyumlu olduğu ve zorlanacağı burçlar/unsurlar)
+8. **İş Hayatı, Rızık Kapıları ve Kariyer** (Hangi meslek ve ticaret alanlarında bereket bulacağı, ortaklık uyumu ve maddi döngüler)
+9. **Gelecek Dönem Öngörüleri ve Kadim Tavsiyeler** (Önümüzdeki süreçte dikkat etmesi gereken hususlar, yıldızını yükseltecek renkler, taşlar ve manevi öğütler)
 """
             try:
                 client = genai.Client(api_key=api_key)
