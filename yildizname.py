@@ -6,6 +6,20 @@ import pandas as pd
 from google import genai
 
 st.set_page_config(page_title="İlm-i Nücûm & Yıldızname Risalesi", page_icon="🌙", layout="wide")
+if "giris_yapildi" not in st.session_state:
+    st.session_state.giris_yapildi = False
+
+if not st.session_state.giris_yapildi:
+    st.title("🔒 Özel Erişim")
+    girilen_sifre = st.text_input("Giriş Şifresi", type="password")
+    if st.button("Giriş Yap"):
+        dogru_sifre = st.secrets.get("UYGULAMA_SIFRESI", "1234")
+        if girilen_sifre == dogru_sifre:
+            st.session_state.giris_yapildi = True
+            st.rerun()
+        else:
+            st.error("Hatalı şifre!")
+    st.stop()
 
 SEHIRLER = {
     "İstanbul": ("41.0082", "28.9784"), "Ankara": ("39.9334", "32.8597"), "İzmir": ("38.4237", "27.1428"),
