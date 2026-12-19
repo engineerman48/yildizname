@@ -166,12 +166,26 @@ with st.sidebar:
     kisi_adi = st.text_input("Adınız (Varsa İkinci Adınızla)", placeholder="Örn: Mehmet Ali")
     anne_adi = st.text_input("Anne Adınız", placeholder="Örn: Fatma")
     cinsiyet = st.selectbox("Cinsiyet", ["Erkek", "Kadın"])
-    dogum_tarihi = st.date_input(
-        "Doğum Tarihiniz (Miladi)",
-        value=datetime.date(1990, 5, 15),
-        min_value=datetime.date(1930, 1, 1),
-        max_value=datetime.date.today()
-    )
+
+    st.write("Doğum Tarihiniz (Miladi)")
+    col_gun, col_ay, col_yil = st.columns([1, 1.4, 1.2])
+    aylar_liste = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+    
+    with col_gun:
+        secilen_gun = st.selectbox("Gün", list(range(1, 32)), index=14)
+    with col_ay:
+        secilen_ay_adi = st.selectbox("Ay", aylar_liste, index=4)
+        secilen_ay = aylar_liste.index(secilen_ay_adi) + 1
+    with col_yil:
+        yillar_liste = list(range(datetime.date.today().year, 1929, -1))
+        secilen_yil = st.selectbox("Yıl", yillar_liste, index=yillar_liste.index(1990))
+
+    try:
+        dogum_tarihi = datetime.date(secilen_yil, secilen_ay, secilen_gun)
+    except ValueError:
+        st.error("Seçtiğiniz ay için geçersiz bir gün girdiniz (Örn: 30 Şubat). Lütfen günü düzeltin.")
+        st.stop()
+
     dogum_saati = st.time_input("Doğum Saatiniz", value=datetime.time(12, 0))
     dogum_sehri = st.selectbox("Doğum Yeriniz", list(SEHIRLER.keys()))
 
@@ -182,7 +196,6 @@ if analiz_butonu:
         st.warning("Lütfen hem kendi adınızı hem de anne adınızı eksiksiz girin.")
         st.stop()
 
-    # Türkiye anlık tarih ve saati (UTC+3)
     su_an_tr = datetime.datetime.utcnow() + datetime.timedelta(hours=3)
     bugun_tarih = su_an_tr.date()
     bugun_saat = su_an_tr.time()
@@ -206,7 +219,6 @@ if analiz_butonu:
 
     st.success(f"**{kisi_adi.title()}** (Anne: **{anne_adi.title()}**) için Kadim Yıldızname ve **{su_an_tr.strftime('%d.%m.%Y')}** Tarihli Gökyüzü Geçiş Haritası Çıkarıldı.")
 
-    # Üst Metrik Kartları
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Toplam Ebced Değeri", f"{toplam_ebced}", f"Kişi: {kisi_ebced} + Anne: {anne_ebced}")
     c2.metric("Yıldızname Burcu (Ebced)", yildizname_veri["ad"], f"Unsur: {yildizname_veri['unsur']}")
